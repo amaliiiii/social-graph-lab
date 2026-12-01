@@ -13,7 +13,7 @@
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
-html { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+html { background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
 body { margin: 0; }
 
 .top { padding: 22px 28px 14px; border-bottom: 1px solid var(--rule); }
@@ -84,3 +84,32 @@ table.top tr.seed td { background: rgba(194, 30, 107, 0.07); }
   canvas { height: 56vh; }
   .top h1 { font-size: 23px; }
 }
+
+/* окно вершины, легенда, справка */
+.tip { padding: 14px 16px; min-width: 270px; max-width: 360px; font-size: 14.5px; line-height: 1.45;
+  border-radius: 6px; box-shadow: 0 6px 20px rgba(22, 32, 42, 0.3); }
+.tip .tipHead { font: 600 19px/1.2 var(--serif); margin-bottom: 2px; color: #ffd36b; }
+.tip .tipRank { margin-bottom: 8px; color: #cfd8e0; }
+.tip table { width: 100%; border-collapse: collapse; }
+.tip td { padding: 2px 0; }
+.tip td.v { text-align: right; padding-left: 14px; font-variant-numeric: tabular-nums; }
+.tip tr.cur td { color: #ffd36b; font-weight: 600; }
+.tip .tipHint { margin-top: 8px; font-size: 12.5px; color: #aab6c1; }
+.legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--ink-soft); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend .sw { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+.legend .best { background: #e0a100; box-shadow: 0 0 0 3px #e0a100; margin: 3px; }
+.legend .ringed { background: #4c79a6; box-shadow: 0 0 0 2.5px #16202a; margin: 3px; }
+.legend .seed { background: #c21e6b; }
+.legend .plain { background: #4c79a6; }
+.legend .arr { width: 0; height: 0; border-left: 14px solid #16202a; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+table.top tr.best td { background: rgba(224, 161, 0, 0.2); font-weight: 600; }
+#compareInfo, #cascadeInfo { white-space: pre-line; }
+.refs { margin-top: 26px; max-width: 760px; }
+.refs summary { cursor: pointer; font: 600 18px/1.3 var(--serif); color: var(--blue-dark); }
+.refs dl { margin: 12px 0 0; display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 8px 16px; }
+.refs dt { font-weight: 600; }
+.refs dd { margin: 0; color: var(--ink-soft); }
+.refs h3 { font: 600 16px/1.3 var(--serif); margin: 18px 0 6px; }
+.refs ul { margin: 0; padding-left: 20px; color: var(--ink-soft); }
+@media (max-width: 600px) { .refs dl { grid-template-columns: 1fr; gap: 0; } .refs dd { margin-bottom: 8px; } }

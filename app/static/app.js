@@ -7,7 +7,8 @@ const fmtNum = (v) => {
   if (v === null || v === undefined) return "не вычислено";
   return Number.isInteger(v) ? String(v) : v.toLocaleString("ru-RU", { maximumFractionDigits: 4 });
 };
-const C = { blue: "#4c79a6", bluePale: "#a9bdd0", ink: "#16202a", signal: "#c21e6b", signalSoft: "#f0b3d0" };
+const C = { blue: "#4c79a6", bluePale: "#a9bdd0", ink: "#16202a", signal: "#c21e6b", signalSoft: "#f0b3d0", best: "#e0a100", bestDark: "#6b4700" };
+let BEST = new Set();   // лучшие по выбранной мере (обновляется при каждой перерисовке)
 
 const state = {
   source: { dataset: "demo-social" },
@@ -106,11 +107,19 @@ function topSet() {
 function radii() {
   const vals = metricValues().filter((v) => v !== null);
   const lo = Math.min(...vals), hi = Math.max(...vals);
+  const big = state.data.nodes.length <= 40, base = big ? 11 : 6, span = big ? 17 : 11;
   return metricValues().map((v) => {
-    if (v === null) return 6;
+    if (v === null) return base + 2;
     const u = hi > lo ? (v - lo) / (hi - lo) : 0.4;
-    return 4.5 + 15 * Math.sqrt(u);
+    return base + span * Math.sqrt(u);
   });
+}
+function bestSet() {                       // вершины с максимальным значением выбранной меры
+  const vals = metricValues(), ok = vals.filter((v) => v !== null);
+  if (!ok.length) return new Set();
+  const hi = Math.max(...ok);
+  if (!(hi > Math.min(...ok))) return new Set();   // все значения равны: выделять некого
+  return new Set(vals.map((v, i) => (v === hi ? i : -1)).filter((i) => i >= 0));
 }
 const labelIndex = () => new Map(state.data.nodes.map((nd, i) => [nd.label, i]));
 
@@ -138,6 +147,7 @@ function nodeStyle(i, label) {
     return { fill: C.bluePale, ring: null };
   }
   if (state.seeds.has(label)) return { fill: C.signal, ring: C.ink };
+  if (BEST.has(i)) return { fill: C.best, ring: C.bestDark };
   return { fill: C.blue, ring: null };
 }
 
@@ -151,20 +161,26 @@ function draw() {
   const sp = state.pos.map(toScreen);
   const r = radii();
   const top = topSet();
+  BEST = bestSet();
+  const marked = (i) => top.has(i) || BEST.has(i);
   const directed = state.data.directed;
+  const small = nodes.length <= 40;
+  const L = small ? 17 : 11, wd = small ? 7.5 : 4.5;      // длина и полуширина наконечника стрелки
 
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = "rgba(22,32,42,0.26)";
-  ctx.fillStyle = "rgba(22,32,42,0.4)";
   for (const [a, b, wt] of state.data.edges) {
     const A = sp[a], B = sp[b];
     const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy) || 1;
     const ux = dx / d, uy = dy / d;
-    const ex = B.x - ux * (r[b] + 1), ey = B.y - uy * (r[b] + 1);
-    ctx.lineWidth = Math.min(1 + Math.log(Math.max(wt, 1)), 3);
-    ctx.beginPath(); ctx.moveTo(A.x + ux * r[a], A.y + uy * r[a]); ctx.lineTo(ex, ey); ctx.stroke();
-    if (directed && nodes.length <= 400) {
-      const L = 7, wd = 3;
+    const gap = r[b] + (marked(b) ? 7 : 2);               // остриё стрелки снаружи кольца вершины
+    if (directed && d <= r[a] + gap + 2) continue;
+    const ex = B.x - ux * gap, ey = B.y - uy * gap;
+    const lx = directed ? ex - ux * L * 0.7 : B.x - ux * r[b];   // линия кончается у основания наконечника
+    const ly = directed ? ey - uy * L * 0.7 : B.y - uy * r[b];
+    ctx.lineWidth = Math.min(1.5 + Math.log(Math.max(wt, 1)), 4);
+    ctx.strokeStyle = "rgba(22,32,42,0.42)";
+    ctx.beginPath(); ctx.moveTo(A.x + ux * r[a], A.y + uy * r[a]); ctx.lineTo(lx, ly); ctx.stroke();
+    if (directed) {
+      ctx.fillStyle = "rgba(22,32,42,0.85)";
       ctx.beginPath();
       ctx.moveTo(ex, ey);
       ctx.lineTo(ex - ux * L - uy * wd, ey - uy * L + ux * wd);
@@ -176,19 +192,21 @@ function draw() {
     const st = nodeStyle(i, nd.label);
     ctx.beginPath(); ctx.arc(sp[i].x, sp[i].y, r[i], 0, Math.PI * 2);
     ctx.fillStyle = st.fill; ctx.fill();
-    if (top.has(i)) {                       // лучшие по мере: тёмное кольцо снаружи
+    if (marked(i)) {                         // лучшие по мере: кольцо снаружи, у самого лучшего янтарное
+      const bst = BEST.has(i);
       ctx.beginPath(); ctx.arc(sp[i].x, sp[i].y, r[i] + 3.5, 0, Math.PI * 2);
-      ctx.lineWidth = 2.5; ctx.strokeStyle = C.ink; ctx.stroke();
+      ctx.lineWidth = bst ? 4.5 : 2.5; ctx.strokeStyle = bst ? C.best : C.ink; ctx.stroke();
     }
     if (st.ring) { ctx.lineWidth = 1.5; ctx.strokeStyle = st.ring; ctx.beginPath(); ctx.arc(sp[i].x, sp[i].y, r[i], 0, Math.PI * 2); ctx.stroke(); }
-    if (i === state.hover) { ctx.lineWidth = 2; ctx.strokeStyle = "#f2a900"; ctx.beginPath(); ctx.arc(sp[i].x, sp[i].y, r[i] + 6, 0, Math.PI * 2); ctx.stroke(); }
+    if (i === state.hover) { ctx.lineWidth = 2; ctx.strokeStyle = "#f2a900"; ctx.beginPath(); ctx.arc(sp[i].x, sp[i].y, r[i] + 8, 0, Math.PI * 2); ctx.stroke(); }
   });
-  ctx.font = "12px system-ui, sans-serif";
+  ctx.font = small ? "600 16px system-ui, sans-serif" : "13px system-ui, sans-serif";
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   nodes.forEach((nd, i) => {
-    if (nodes.length <= 40 || top.has(i) || state.seeds.has(nd.label)) {
-      ctx.lineWidth = 3; ctx.strokeStyle = "#f7f8f5"; ctx.strokeText(nd.label, sp[i].x, sp[i].y - r[i] - 6);
-      ctx.fillStyle = C.ink; ctx.fillText(nd.label, sp[i].x, sp[i].y - r[i] - 6);
+    if (small || marked(i) || state.seeds.has(nd.label)) {
+      const ly = sp[i].y - r[i] - (marked(i) ? 11 : 7);
+      ctx.lineWidth = 4; ctx.strokeStyle = "#f7f8f5"; ctx.strokeText(nd.label, sp[i].x, ly);
+      ctx.fillStyle = C.ink; ctx.fillText(nd.label, sp[i].x, ly);
     }
   });
 }
@@ -214,6 +232,7 @@ function renderTable() {
   $("#tableCaption").textContent = `Лучшие по мере «${meta.label}»` + (mode === "sampled" ? " (оценка по выборке)" : "");
   const vals = metricValues();
   const ranked = rankedIndices().slice(0, 10);
+  const best = bestSet();
   if (!ranked.length) {
     body.innerHTML = '<tr><td colspan="4">Эта мера для данного графа не вычислялась: граф слишком велик.</td></tr>';
     return;
@@ -221,8 +240,8 @@ function renderTable() {
   ranked.forEach((i, pos) => {
     const lab = state.data.nodes[i].label;
     const tr = document.createElement("tr");
-    if (state.seeds.has(lab)) tr.className = "seed";
-    tr.innerHTML = `<td>${pos + 1}</td><td></td><td class="num">${fmtNum(vals[i])}</td><td></td>`;
+    tr.className = [best.has(i) ? "best" : "", state.seeds.has(lab) ? "seed" : ""].join(" ").trim();
+    tr.innerHTML = `<td>${best.has(i) ? "★ " : ""}${pos + 1}</td><td></td><td class="num">${fmtNum(vals[i])}</td><td></td>`;
     tr.children[1].textContent = lab;
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "quiet";
@@ -248,6 +267,9 @@ function describeGraph() {
 function refresh() {
   if (!state.data) return;
   renderSeeds(); renderTable(); draw();
+  const meta = state.data.metrics.find((m) => m.id === state.metric);
+  $("#legendBest").textContent = `лучший по мере «${meta.label}»`;
+  $("#legendArrow").hidden = !state.data.directed;
 }
 
 function toggleSeed(label) {
@@ -352,11 +374,12 @@ async function runCompare() {
     });
     const f = (x) => x.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
     const label = state.data.metrics.find((m) => m.id === state.metric).label;
-    $("#compareInfo").textContent =
-      `Лучшие ${r.k} по мере «${label}»: в среднем ${f(r.top.mean)} ± ${f(r.top.ci)}. ` +
-      `Случайные ${r.k}: ${f(r.random.mean)} ± ${f(r.random.ci)}. ` +
-      `Разность ${f(r.gain.mean)} ± ${f(r.gain.ci)}` + (r.ratio ? `, отношение ${f(r.ratio)}.` : ".") +
-      ` Запусков: ${r.runs}; интервал 95 %.`;
+    $("#compareInfo").textContent = [
+      `Лучшие ${r.k} по мере «${label}»: в среднем ${f(r.top.mean)} ± ${f(r.top.ci)}`,
+      `Случайные ${r.k}: ${f(r.random.mean)} ± ${f(r.random.ci)}`,
+      `Разность: ${f(r.gain.mean)} ± ${f(r.gain.ci)}` + (r.ratio ? `, отношение ${f(r.ratio)}` : ""),
+      `Запусков: ${r.runs}, доверительный интервал 95 %.`,
+    ].join("\n");
   } catch (e) {
     $("#compareInfo").textContent = "Ошибка: " + e.message;
   } finally { btn.disabled = false; }
@@ -405,15 +428,27 @@ function onMove(ev) {
   if (i !== state.hover) { state.hover = i; draw(); }
   if (i < 0) { tip.hidden = true; return; }
   const nd = state.data.nodes[i];
+  const vals = metricValues(), v = vals[i];
+  const rank = v === null ? 0 : 1 + vals.filter((q) => q !== null && q > v).length;
+  const total = vals.filter((q) => q !== null).length;
+  const cur = state.data.metrics.find((m) => m.id === state.metric);
+  const add = (cls, text) => { const d = document.createElement("div"); d.className = cls; d.textContent = text; tip.append(d); };
   tip.innerHTML = "";
-  const b = document.createElement("b"); b.textContent = nd.label; tip.append(b);
+  add("tipHead", nd.label + (BEST.has(i) ? "  ★ лучший" : ""));
+  if (rank) add("tipRank", `«${cur.label}»: место ${rank} из ${total}`);
+  const tbl = document.createElement("table");
   state.data.metrics.forEach((m) => {
-    tip.append(document.createElement("br"), `${m.label}: ${fmtNum(nd.m[m.id])}`);
+    const tr = tbl.insertRow();
+    if (m.id === state.metric) tr.className = "cur";
+    tr.insertCell().textContent = m.label;
+    const td = tr.insertCell(); td.className = "v"; td.textContent = fmtNum(nd.m[m.id]);
   });
+  tip.append(tbl);
+  add("tipHint", state.seeds.has(nd.label) ? "Щелчок: убрать из начальных" : "Щелчок: сделать начальной");
   tip.hidden = false;
-  const wrap = $(".canvasWrap").getBoundingClientRect();
-  tip.style.left = Math.min(x + 14, wrap.width - 270) + "px";
-  tip.style.top = Math.max(y - 10, 4) + "px";
+  const wrap = $(".canvasWrap").getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = (x + 20 + tw > wrap.width - 6 ? Math.max(x - tw - 20, 4) : x + 20) + "px";
+  tip.style.top = Math.min(Math.max(y - th / 2, 4), Math.max(wrap.height - th - 4, 4)) + "px";
 }
 function onClick(ev) {
   if (!state.data) return;
