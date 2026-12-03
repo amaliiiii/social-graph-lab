@@ -9,7 +9,7 @@
   eigenvector             центральность по собственному вектору (2.5)
   pagerank                PageRank, d = 0,85 (2.6)
   hits_authority          авторитетность по HITS (2.7); hits_hub — роль наводчика
-  coreness                индекс k-ядра, алгоритм Батагеля и Заверншика (2.8)
+  coreness                индекс k-ядра, алгоритм Батагеля и Завершника (2.8)
 """
 from __future__ import annotations
 
@@ -90,8 +90,13 @@ def path_measures(g: Graph, pivots: int | None = None, seed: int = 0):
     reach = np.array(reach, dtype=float)
     dsum = np.array(dsum, dtype=float)
     if not exact:
-        reach = np.minimum(reach * scale, n - 1)
-        dsum = dsum * scale
+        # у вершины из выборки сама она источником не считается, поэтому
+        # масштаб своя для каждой вершины: (n - 1) / число других источников
+        is_src = np.zeros(n)
+        is_src[sources] = 1.0
+        sc = (n - 1) / np.maximum(len(sources) - is_src, 1.0)
+        reach = np.minimum(reach * sc, n - 1)
+        dsum = dsum * sc
     if n > 1:
         with np.errstate(divide="ignore", invalid="ignore"):
             close = np.where(dsum > 0, (reach / (n - 1)) * (reach / dsum), 0.0)
@@ -171,7 +176,7 @@ def hits(g: Graph, tol: float = 1e-12, max_iter: int = 20000):
 
 # ------------------------------------------------------------ k-ядра
 def coreness(g: Graph) -> np.ndarray:
-    """Алгоритм Батагеля и Заверншика, O(n + m); направление рёбер игнорируется."""
+    """Алгоритм Батагеля и Завершника, O(n + m); направление рёбер игнорируется."""
     n = g.n
     if n == 0:
         return np.zeros(0)

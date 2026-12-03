@@ -91,12 +91,45 @@
       <canvas id="canvas" role="img" aria-label="Граф взаимодействий"></canvas>
       <div id="tip" class="tip" hidden></div>
     </div>
+    <ul class="legend" aria-label="Обозначения">
+      <li><i class="sw best"></i><span id="legendBest">лучший по мере</span></li>
+      <li><i class="sw ringed"></i>лучшие K (тёмное кольцо)</li>
+      <li><i class="sw seed"></i>начальная вершина</li>
+      <li><i class="sw plain"></i>остальные</li>
+      <li id="legendArrow"><i class="arr"></i>стрелка u → v: u смотрит на v</li>
+    </ul>
     <p id="status" class="status" role="status" aria-live="polite"></p>
     <table class="top" aria-label="Лучшие вершины по выбранной мере">
       <caption id="tableCaption"></caption>
       <thead><tr><th scope="col">№</th><th scope="col">Вершина</th><th scope="col">Значение</th><th scope="col">Начальная</th></tr></thead>
       <tbody id="tableBody"></tbody>
     </table>
+    <section class="refs">
+      <details>
+        <summary>Кто есть кто: учёные и источники</summary>
+        <dl>
+          <dt>Бра́ндес</dt><dd>Ульрик Бра́ндес. Быстрый алгоритм посредничества за O(nm), 2001; вместе с Пихом оценка по выборке вершин, 2007.</dd>
+          <dt>Фри́ман</dt><dd>Линтон Фри́ман. Ввёл меру посредничества, 1977.</dd>
+          <dt>Бавела́с</dt><dd>Алекс Бавела́с. Мера близости, 1950.</dd>
+          <dt>Бонацич</dt><dd>Филлип Бонацич. Центральность по собственному вектору, 1972.</dd>
+          <dt>Брин и Пе́йдж</dt><dd>Сергей Брин и Ларри Пе́йдж. PageRank, 1998.</dd>
+          <dt>Клейнбе́рг</dt><dd>Джон Клейнбе́рг. HITS, 1999; вместе с Ке́мпе и Тардос задача максимизации влияния и модели IC и LT, 2003.</dd>
+          <dt>Не́мхаузер, Уо́лси, Фи́шер</dt><dd>Доказали в 1978 году: жадный выбор для монотонной субмодулярной функции даёт не менее 1 − 1/e ≈ 63 % от оптимума.</dd>
+          <dt>Се́йдман, Батагель, Завершник</dt><dd>Се́йдман ввёл k-ядра, 1983; Батагель и Завершник дали алгоритм за O(m), 2003.</dd>
+          <dt>Фру́хтерман и Ре́йнгольд</dt><dd>Силовая раскладка вершин для рисунка графа, 1991.</dd>
+          <dt>Ва́ссерман и Фа́уст</dt><dd>Монография по анализу социальных сетей, 1994; нормировка близости для несвязных графов.</dd>
+        </dl>
+        <h3>Источники</h3>
+        <ul>
+          <li>Easley D., Kleinberg J. Networks, Crowds, and Markets. Cambridge UP, 2010.</li>
+          <li>Newman M. Networks. 2nd ed. Oxford UP, 2018.</li>
+          <li>Wasserman S., Faust K. Social Network Analysis. Cambridge UP, 1994.</li>
+          <li>Chen W., Lakshmanan L., Castillo C. Information and Influence Propagation in Social Networks. Morgan &amp; Claypool, 2013.</li>
+          <li>Kempe D., Kleinberg J., Tardos É. Maximizing the spread of influence through a social network. KDD, 2003.</li>
+          <li>De Domenico M. et al. The anatomy of a scientific rumor. Scientific Reports, 2013 (набор Higgs, SNAP).</li>
+        </ul>
+      </details>
+    </section>
   </section>
 </main>
 <script src="app.js"></script>
